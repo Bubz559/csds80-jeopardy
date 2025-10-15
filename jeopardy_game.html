@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSDS80 Jeopardy Study Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-blue-900 text-white font-sans">
+  <div class="container mx-auto p-4">
+    <h1 class="text-4xl font-bold text-center mb-6">CSDS80 Jeopardy Study Game</h1>
+    <div class="flex justify-between mb-4">
+      <div id="score" class="text-2xl">Score: <span id="scoreValue">0</span></div>
+      <button id="resetGame" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Reset Game</button>
+    </div>
+    <div id="gameBoard" class="grid grid-cols-6 gap-2"></div>
+    <div id="questionModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+      <div class="bg-white text-black p-6 rounded-lg max-w-lg w-full">
+        <h2 id="categoryTitle" class="text-2xl font-bold mb-4"></h2>
+        <p id="answerText" class="text-lg mb-4"></p>
+        <input id="questionInput" type="text" class="border p-2 w-full mb-4" placeholder="Type your question (e.g., 'What is...')">
+        <div class="flex justify-between">
+          <button id="submitQuestion" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Submit</button>
+          <button id="closeModal" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">Close</button>
+        </div>
+        <p id="feedback" class="mt-4 text-red-500 hidden"></p>
+      </div>
+    </div>
+  </div>
+  <script>
+    const gameData = {
+      categories: [
+        {
+          name: "WATSON (Assessment)",
+          questions: [
+            { points: 100, answer: "This is what is gathered when assessing a patient's stimulability", question: "What are strategies to use that help a patient produce the desired behavior?" },
+            { points: 200, answer: "Action plan, diagnostic summary, noting other areas of concern, & answering diagnostic question", question: "What is information to include in the an assessment report?" },
+            { points: 300, answer: "Case history, family interview, oral exam, hearing screening, & speech/language sample", question: "What are basic elements of a speech and language assessment?" },
+            { points: 400, answer: "This term reflects the average number or words a person uses per utterance", question: "What is MLR or Mean Length of Response?" },
+            { points: 500, answer: "Components of this are: influence of primary language on secondary language, dialect, etc", question: "What are ethnocultural considerations?" }
+          ]
+        },
+        {
+          name: "HIGH POTENTIAL (Therapy)",
+          questions: [
+            { points: 100, answer: "Providing an example of the target (sometimes with extra emphasis on desired speech sound)", question: "What is modeling?" },
+            { points: 200, answer: "When a concept is taught as a situation naturally occurs, it is referred to as this term", question: "What is Incidental Teaching?" },
+            { points: 300, answer: "Term used for when a patient uses newly learned skills in everyday communication", question: "What is generalization?" },
+            { points: 400, answer: "The term for the desired response in therapy", question: "What is the target?" },
+            { points: 500, answer: "These three steps make up the Foundational Model for therapy", question: "What are model-imitation-reinforcement?" }
+          ]
+        },
+        {
+          name: "MATLOCK (Phonological Patterns)",
+          questions: [
+            { points: 100, answer: "In this pattern, the patient leaves off the last consonant of a word", question: "What is Final Consonant Deletion?" },
+            { points: 200, answer: "In this pattern, the patient leaves off one part of a consonant cluster", question: "What is Cluster Reduction?" },
+            { points: 300, answer: "In this pattern, the patient leaves off the first consonant of a word", question: "What is Initial Consonant Deletion?" },
+            { points: 400, answer: "In this pattern, the patient uses an oral sound for a nasal sound", question: "What is Denasalization?" },
+            { points: 500, answer: "In this pattern, the patient uses a front sound instead of a back sound", question: "What is Fronting?" }
+          ]
+        },
+        {
+          name: "BRILLIANT MINDS (Language Development)",
+          questions: [
+            { points: 100, answer: "This language milestone is typically achieved around 12 months", question: "What is onset of first words?" },
+            { points: 200, answer: "At this age, a person starts making 2-word combinations", question: "What is around 18 months?" },
+            { points: 300, answer: "Limited rec/exp language & conversational skills, poor listening, & reduced sentence structures", question: "What are major problems typically displayed in children with language disorders?" },
+            { points: 400, answer: "These environmental factors are associated with language disorders", question: "What are social isolation and abuse?" },
+            { points: 500, answer: "To the extent possible, this is a good final goal of language treatment", question: "What is to reach maximum communicative potential?" }
+          ]
+        },
+        {
+          name: "TRACKER (Speech Development)",
+          questions: [
+            { points: 100, answer: "The expected intelligibility of 2-3 year olds", question: "What is 50-75%?" },
+            { points: 200, answer: "The expected intelligibility of 3-4 year olds", question: "What is 75-90%?" },
+            { points: 300, answer: "The expected intelligibility of 19-24 month olds", question: "What is 25-50%?" },
+            { points: 400, answer: "The expected intelligibility of children 5 years or older", question: "What is 90-100%?" },
+            { points: 500, answer: "Morphological development is tracked through use of this technique", question: "What is MLU Mean Length of Utterance?" }
+          ]
+        },
+        {
+          name: "NCIS (Phonetics)",
+          questions: [
+            { points: 100, answer: "This category of speech sounds is made by stopping the airflow, followed by a quick release", question: "What is a plosive?" },
+            { points: 200, answer: "This category of speech sounds is produced by forcing air through a constricted channel", question: "What is a fricative?" },
+            { points: 300, answer: "This speech sound group is created by stopping the airflow & then releasing it into a constricted channel", question: "What is an affricate?" },
+            { points: 400, answer: "These speech sounds are made by gradually changing the shape of lips &/or tongue", question: "What are glides?" },
+            { points: 500, answer: "This speech sound group is produced using very little oral cavity restriction (but are not nasals)", question: "What are liquids?" }
+          ]
+        }
+      ]
+    };
+
+    let score = 0;
+    let currentQuestion = null;
+
+    function initGame() {
+      const gameBoard = document.getElementById('gameBoard');
+      gameBoard.innerHTML = '';
+
+      // Create category headers
+      gameData.categories.forEach((category, catIndex) => {
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'bg-blue-700 p-4 text-center font-bold text-sm';
+        categoryDiv.textContent = category.name;
+        gameBoard.appendChild(categoryDiv);
+      });
+
+      // Create question grid
+      for (let i = 0; i < 5; i++) {
+        gameData.categories.forEach((category, catIndex) => {
+          const question = category.questions[i];
+          const questionDiv = document.createElement('div');
+          questionDiv.className = 'bg-blue-500 hover:bg-blue-600 p-4 text-center cursor-pointer';
+          questionDiv.textContent = `$${question.points}`;
+          questionDiv.dataset.catIndex = catIndex;
+          questionDiv.dataset.qIndex = i;
+          questionDiv.addEventListener('click', () => showAnswer(catIndex, i, questionDiv));
+          gameBoard.appendChild(questionDiv);
+        });
+      }
+
+      document.getElementById('resetGame').addEventListener('click', resetGame);
+      document.getElementById('submitQuestion').addEventListener('click', checkQuestion);
+      document.getElementById('closeModal').addEventListener('click', closeModal);
+    }
+
+    function showAnswer(catIndex, qIndex, element) {
+      currentQuestion = gameData.categories[catIndex].questions[qIndex];
+      document.getElementById('categoryTitle').textContent = gameData.categories[catIndex].name;
+      document.getElementById('answerText').textContent = currentQuestion.answer;
+      document.getElementById('questionInput').value = '';
+      document.getElementById('feedback').classList.add('hidden');
+      document.getElementById('questionModal').classList.remove('hidden');
+      element.classList.add('opacity-50', 'cursor-not-allowed');
+      element.removeEventListener('click', showAnswer);
+    }
+
+    function checkQuestion() {
+      const userQuestion = document.getElementById('questionInput').value.trim().toLowerCase();
+      const correctQuestion = currentQuestion.question.toLowerCase();
+      const feedback = document.getElementById('feedback');
+
+      // Check if the answer starts with "What is" or "What are"
+      if (!userQuestion.startsWith('what is ') && !userQuestion.startsWith('what are ')) {
+        feedback.textContent = 'Your answer must be in the form of a question starting with "What is" or "What are".';
+        feedback.classList.remove('text-green-500', 'hidden');
+        feedback.classList.add('text-red-500');
+        return;
+      }
+
+      if (userQuestion === correctQuestion) {
+        score += currentQuestion.points;
+        feedback.textContent = 'Correct!';
+        feedback.classList.remove('text-red-500', 'hidden');
+        feedback.classList.add('text-green-500');
+      } else {
+        score -= currentQuestion.points;
+        feedback.textContent = `Incorrect. The correct question is: ${currentQuestion.question}`;
+        feedback.classList.remove('text-green-500', 'hidden');
+        feedback.classList.add('text-red-500');
+      }
+      document.getElementById('scoreValue').textContent = score;
+      setTimeout(closeModal, 2000);
+    }
+
+    function closeModal() {
+      document.getElementById('questionModal').classList.add('hidden');
+      currentQuestion = null;
+    }
+
+    function resetGame() {
+      score = 0;
+      document.getElementById('scoreValue').textContent = score;
+      initGame();
+    }
+
+    initGame();
+  </script>
+</body>
+</html>
